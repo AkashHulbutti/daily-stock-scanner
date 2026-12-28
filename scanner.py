@@ -558,11 +558,16 @@ def send_telegram(message, bot_token, chat_id):
             )
             response.raise_for_status()
             telegram_result = response.json()
+            print(json.dumps(telegram_result, indent=2))
             if not isinstance(telegram_result, dict) or not telegram_result.get("ok"):
                 raise RuntimeError("Telegram rejected the message")
         except (requests.RequestException, ValueError, RuntimeError) as error:
-            raise RuntimeError(f"Telegram message {index}/{len(chunks)} failed ({type(error).__name__})") from error
-
+                    details = str(error)
+                    if isinstance(error, requests.HTTPError) and error.response is not None:
+                        details = f"{details} | Response: {error.response.text}"
+                    raise RuntimeError(
+                        f"Telegram message {index}/{len(chunks)} failed ({type(error).__name__}): {details}"
+                    ) 
 
 def main():
     values, missing = require_environment(
